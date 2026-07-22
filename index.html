@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuesta Apprecio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --primary-color: #ff3366; --text-dark: #1e293b; --bg-soft: #f1f5f9; }
+  
+  body { 
+    font-family: 'Poppins', sans-serif; 
+    background-color: var(--bg-soft); 
+    display: flex; 
+    justify-content: center; 
+    align-items: flex-start;
+    padding: 40px 0; 
+    margin: 0; 
+  }
+  
+  .survey-card { 
+    background: white; 
+    padding: 40px; 
+    border-radius: 8px; 
+    box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1); 
+    border: 1px solid #000; 
+    max-width: 600px; 
+    width: 90%;
+    box-sizing: border-box;
+  }
+
+  .header { text-align: center; margin-bottom: 30px; }
+  .header img { max-width: 200px; height: auto; margin-bottom: 15px; display: block; margin-left: auto; margin-right: auto; }
+
+  .question-block { margin-bottom: 35px; text-align: left; }
+  .question-title { font-weight: 600; font-size: 15px; margin-bottom: 10px; display: block; color: var(--text-dark); }
+  
+  .scale-container { display: flex; justify-content: space-between; gap: 4px; }
+  .scale-btn { 
+    flex: 1; padding: 12px 0; border: 1px solid #ccc; background: white; 
+    cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s;
+  }
+  .scale-btn:hover { background: #fef2f2; border-color: var(--primary-color); }
+  .scale-btn.selected { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+
+  .scale-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #64748b; font-weight: 400; }
+
+  textarea, input[type="text"] { 
+    width: 100%; 
+    padding: 12px; 
+    border: 1px solid #ccc; 
+    border-radius: 4px; 
+    font-family: inherit; 
+    margin-top: 15px; 
+    box-sizing: border-box; 
+  }
+  textarea { display: none; resize: none; border: 1px solid var(--primary-color); background: #fffafb; }
+
+  .submit-btn { 
+    background: var(--primary-color); 
+    color: white; 
+    border: none; 
+    padding: 16px; 
+    border-radius: 4px; 
+    width: 100%; 
+    font-weight: 600; 
+    cursor: pointer; 
+    margin-top: 20px; 
+    font-size: 16px;
+    display: block;
+  }
+  .submit-btn:hover { opacity: 0.9; }
+
+  .error-message {
+    color: #ff3366;
+    font-size: 12px;
+    margin-top: 8px;
+    display: none; 
+    font-weight: bold;
+    text-align: left;
+  }
+
+  #success-msg { display: none; text-align: center; padding: 40px; }
+</style>
+</head>
+<body>
+
+<div class="survey-card" id="main-card">
+  <div class="header">
+    <img id="img-logo" src="" alt="Logo Empresa">
+    <p style="font-size: 14px; color: #64748b;">Tu feedback nos ayuda a construir una mejor experiencia.</p>
+  </div>
+
+  <!-- PREGUNTA 1: NPS (siempre visible) -->
+  <div class="question-block q-dynamic" id="block-nps">
+    <span class="question-title">1. ¿Qué tan probable es que recomiendes nuestra solución a un colega o empresa similar?</span>
+    <div class="scale-container" id="nps-scale"></div>
+    <div class="scale-labels">
+      <span>Nada probable</span>
+      <span>Muy probable</span>
+    </div>
+    <div class="error-message">⚠️ Por favor, completa la pregunta.</div>
+    <textarea id="reason-nps" rows="3" placeholder="Indica la razón de tu puntaje..."></textarea>
+  </div>
+
+  <!-- PREGUNTAS DINÁMICAS SEGÚN FASE -->
+  <div id="dynamic-questions"></div>
+
+  <button type="button" class="submit-btn" id="btn-envio">Enviar Encuesta</button>
+</div>
+
+<div class="survey-card" id="success-msg">
+  <h2 style="color: var(--primary-color);">✅ ¡Muchas gracias!</h2>
+  <p>Tus respuestas han sido recibidas y nos ayudan a mejorar.</p>
+</div>
+
+<script>
+// ============================================================
+// CONFIGURACIÓN DE LOGOS POR PAÍS
+// ============================================================
+// Reemplaza estas URLs por los enlaces a tus imágenes de logo reales
+var LOGO_MEXICO = "https://lh3.googleusercontent.com/d/1q8BvfZf_gvE7Z7j5JZA2bMzxtxG7vsYG";
+var LOGO_OTROS  = "https://lh3.googleusercontent.com/d/1Bdr6iTq7ZnhCxUD6BGBqTsxAd7DpXdFo";
+
+// ── LEER PARÁMETROS DE LA URL ──
+var urlParams = new URLSearchParams(window.location.search);
+var faseActiva  = urlParams.get('fase') || '1';
+var idUsuario   = urlParams.get('id') || '';
+var paisUsuario = (urlParams.get('pais') || '').toLowerCase().trim();
+
+// ── CAMBIAR LOGO SEGÚN PAÍS (MÉXICO vs OTROS) ──
+var imgLogo = document.getElementById('img-logo');
+if (paisUsuario === 'mexico' || paisUsuario === 'méxico' || paisUsuario === 'mx') {
+  imgLogo.src = LOGO_MEXICO;
+} else {
+  imgLogo.src = LOGO_OTROS;
+}
+
+var respuestas = { nps: null, q2: null, q3: null };
+
+// ── Genera botones 1-10 para un contenedor dado ──
+function generarBotones(contenedorId, campo) {
+  var contenedor = document.getElementById(contenedorId);
+  for (var i = 1; i <= 10; i++) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scale-btn';
+    btn.textContent = i;
+    btn.setAttribute('data-campo', campo);
+    btn.setAttribute('data-valor', i);
+    contenedor.appendChild(btn);
+  }
+}
+
+// ── Construye las preguntas dinámicas según la fase ──
+function construirPreguntas() {
+  var contenedor = document.getElementById('dynamic-questions');
+  contenedor.innerHTML = '';
+
+  if (faseActiva === '1') {
+    contenedor.innerHTML =
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">2. ¿Qué tan satisfecho estás con el soporte de tu KAM?</span>' +
+        '<div class="scale-container" id="scale-q2"></div>' +
+        '<div class="scale-labels"><span>Muy insatisfecho</span><span>Muy satisfecho</span></div>' +
+        '<div class="error-message">⚠️ Por favor, selecciona una opción.</div>' +
+      '</div>' +
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">3. ¿Qué tan satisfecho estás con el acompañamiento y la comunicación del equipo?</span>' +
+        '<div class="scale-container" id="scale-q3"></div>' +
+        '<div class="scale-labels"><span>Muy insatisfecho</span><span>Muy satisfecho</span></div>' +
+        '<div class="error-message">⚠️ Por favor, selecciona una opción.</div>' +
+      '</div>' +
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">4. ¿Hay algo que tu ejecutivo o nuestro equipo podría haber hecho mejor en este período?</span>' +
+        '<input type="text" class="comment-input" placeholder="Escribe tu comentario aquí...">' +
+        '<div class="error-message">⚠️ Por favor, déjanos tu comentario.</div>' +
+      '</div>';
+    generarBotones('scale-q2', 'q2');
+    generarBotones('scale-q3', 'q3');
+
+  } else if (faseActiva === '2') {
+    contenedor.innerHTML =
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">2. ¿Qué tan probable es que continúes trabajando con nosotros en los próximos 6 meses?</span>' +
+        '<div class="scale-container" id="scale-q2"></div>' +
+        '<div class="scale-labels"><span>Nada probable</span><span>Muy probable</span></div>' +
+        '<div class="error-message">⚠️ Por favor, selecciona una opción.</div>' +
+      '</div>' +
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">3. ¿Qué podríamos mejorar o agregar para entregarte más valor?</span>' +
+        '<input type="text" class="comment-input" placeholder="Escribe tu comentario aquí...">' +
+        '<div class="error-message">⚠️ Por favor, déjanos tu comentario.</div>' +
+      '</div>';
+    generarBotones('scale-q2', 'q2');
+
+  } else if (faseActiva === '3') {
+    contenedor.innerHTML =
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">2. ¿Qué tan satisfecho estás con la relación precio–valor?</span>' +
+        '<div class="scale-container" id="scale-q2"></div>' +
+        '<div class="scale-labels"><span>Muy insatisfecho</span><span>Muy satisfecho</span></div>' +
+        '<div class="error-message">⚠️ Por favor, selecciona una opción.</div>' +
+      '</div>' +
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">3. Si pudieras cambiar una sola cosa de nuestra solución, ¿cuál sería y por qué?</span>' +
+        '<input type="text" class="comment-input" placeholder="Escribe tu comentario aquí...">' +
+        '<div class="error-message">⚠️ Por favor, déjanos tu comentario.</div>' +
+      '</div>';
+    generarBotones('scale-q2', 'q2');
+
+  } else {
+    contenedor.innerHTML =
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">2. ¿Qué tan importante es nuestra solución para tu operación diaria?</span>' +
+        '<div class="scale-container" id="scale-q2"></div>' +
+        '<div class="scale-labels"><span>Nada importante</span><span>Muy importante</span></div>' +
+        '<div class="error-message">⚠️ Por favor, selecciona una opción.</div>' +
+      '</div>' +
+      '<div class="question-block q-dynamic">' +
+        '<span class="question-title">3. ¿Qué podríamos mejorar o agregar para entregarte más valor?</span>' +
+        '<input type="text" class="comment-input" placeholder="Escribe tu comentario aquí...">' +
+        '<div class="error-message">⚠️ Por favor, déjanos tu comentario.</div>' +
+      '</div>';
+    generarBotones('scale-q2', 'q2');
+  }
+}
+
+// ── Manejo de clics en botones de escala ──
+document.addEventListener('click', function(e) {
+  if (!e.target.classList.contains('scale-btn')) return;
+
+  var btn = e.target;
+  var campo = btn.getAttribute('data-campo');
+  var valor = parseInt(btn.getAttribute('data-valor'));
+
+  respuestas[campo] = valor;
+
+  var grupo = btn.parentElement.querySelectorAll('.scale-btn');
+  for (var i = 0; i < grupo.length; i++) {
+    grupo[i].classList.remove('selected');
+  }
+  btn.classList.add('selected');
+
+  if (campo === 'nps') {
+    document.getElementById('reason-nps').style.display = 'block';
+  }
+
+  var bloque = btn.closest('.q-dynamic');
+  if (bloque) {
+    var err = bloque.querySelector('.error-message');
+    if (err) err.style.display = 'none';
+  }
+});
+
+// ── Botón enviar ──
+document.getElementById('btn-envio').addEventListener('click', function() {
+  var errores = document.querySelectorAll('.error-message');
+  for (var i = 0; i < errores.length; i++) {
+    errores[i].style.display = 'none';
+  }
+
+  var hayErrores = false;
+  var bloques = document.querySelectorAll('.q-dynamic');
+
+  bloques.forEach(function(bloque) {
+    var tieneBotones = bloque.querySelectorAll('.scale-btn').length > 0;
+    var seleccionados = bloque.querySelectorAll('.scale-btn.selected').length;
+    var campoTexto = bloque.querySelector('input[type="text"], textarea');
+    var errorMsg = bloque.querySelector('.error-message');
+
+    if (tieneBotones && seleccionados === 0) {
+      if (errorMsg) errorMsg.style.display = 'block';
+      hayErrores = true;
+    }
+
+    if (campoTexto && campoTexto.offsetWidth > 0 && campoTexto.value.trim() === '') {
+      if (errorMsg) errorMsg.style.display = 'block';
+      hayErrores = true;
+    }
+  });
+
+  if (hayErrores) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  var btnEnvio = document.getElementById('btn-envio');
+  btnEnvio.disabled = true;
+  btnEnvio.innerText = 'Enviando...';
+
+  var valorAbierto = '';
+  var commentInput = document.querySelector('.comment-input');
+  if (commentInput) valorAbierto = commentInput.value || '';
+
+  var data = {
+    id: idUsuario,
+    nps: respuestas.nps,
+    razon_nps: document.getElementById('reason-nps').value,
+    v2: respuestas.q2,
+    v3: respuestas.q3 || valorAbierto,
+    v4: respuestas.q3 ? valorAbierto : ''
+  };
+
+  // URL del ejecutable de Apps Script que procesa los datos
+  var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxd6v00Uv4_u-NHQpQJRwjV73LgWKxtuszP6g1mP20BosnIlIi561bfxLqZtDaK-BXmpQ/exec";
+
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(function() {
+    document.getElementById('main-card').style.display = 'none';
+    document.getElementById('success-msg').style.display = 'block';
+  })
+  .catch(function(err) {
+    alert('Error al enviar: ' + err);
+    btnEnvio.disabled = false;
+    btnEnvio.innerText = 'Enviar Encuesta';
+  });
+});
+
+// ── Inicializar ──
+generarBotones('nps-scale', 'nps');
+construirPreguntas();
+</script>
+</body>
+</html>
