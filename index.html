@@ -325,6 +325,15 @@ document.getElementById('btn-envio').addEventListener('click', function() {
 // ── Inicializar ──
 generarBotones('nps-scale', 'nps');
 construirPreguntas();
+
+// ── Pre-seleccionar NPS si viene embebido desde el correo ──
+var npsCorreo = parseInt(urlParams.get('nps'), 10);
+if (npsCorreo >= 1 && npsCorreo <= 10) {
+  var btnNps = document.querySelector('#nps-scale .scale-btn[data-valor="' + npsCorreo + '"]');
+  if (btnNps) {
+    btnNps.click();
+  }
+}
 </script>
 </body>
 </html>
