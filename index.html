@@ -91,7 +91,7 @@
     <p style="font-size: 14px; color: #64748b;">Tu feedback nos ayuda a construir una mejor experiencia.</p>
   </div>
 
-<!-- PREGUNTA 1: NPS -->
+  <!-- PREGUNTA 1: NPS -->
   <div class="question-block q-dynamic" id="block-nps">
     <div id="nps-confirmacion" style="display: none; text-align: center; background: #fff5f7; border: 1px solid var(--primary-color); border-radius: 6px; padding: 15px; margin-bottom: 15px;">
       <p style="margin: 0; font-size: 15px; color: var(--text-dark);">
@@ -128,29 +128,11 @@
   <h2 style="color: var(--primary-color);">✅ ¡Muchas gracias!</h2>
   <p>Tus respuestas han sido recibidas y nos ayudan a mejorar.</p>
 </div>
-// ── Pre-seleccionar NPS si viene embebido desde el correo ──
-var npsCorreo = parseInt(urlParams.get('nps'), 10);
-if (npsCorreo >= 1 && npsCorreo <= 10) {
-  var btnNps = document.querySelector('#nps-scale .scale-btn[data-valor="' + npsCorreo + '"]');
-  if (btnNps) {
-    btnNps.click();
-    document.getElementById('nps-botones-wrapper').style.display = 'none';
-    document.getElementById('nps-valor-elegido').textContent = npsCorreo + '/10';
-    document.getElementById('nps-confirmacion').style.display = 'block';
-    document.getElementById('label-reason-nps').style.display = 'block';
-  }
-}
 
-document.getElementById('btn-cambiar-nps').addEventListener('click', function(e) {
-  e.preventDefault();
-  document.getElementById('nps-confirmacion').style.display = 'none';
-  document.getElementById('nps-botones-wrapper').style.display = 'block';
-});
 <script>
 // ============================================================
 // CONFIGURACIÓN DE LOGOS POR PAÍS
 // ============================================================
-// Reemplaza estas URLs por los enlaces a tus imágenes de logo reales
 var LOGO_MEXICO = "https://lh3.googleusercontent.com/d/1q8BvfZf_gvE7Z7j5JZA2bMzxtxG7vsYG";
 var LOGO_OTROS  = "https://lh3.googleusercontent.com/d/1Bdr6iTq7ZnhCxUD6BGBqTsxAd7DpXdFo";
 
@@ -334,7 +316,6 @@ document.getElementById('btn-envio').addEventListener('click', function() {
     v4: respuestas.q3 ? valorAbierto : ''
   };
 
-  // URL del ejecutable de Apps Script que procesa los datos
   var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxd6v00Uv4_u-NHQpQJRwjV73LgWKxtuszP6g1mP20BosnIlIi561bfxLqZtDaK-BXmpQ/exec";
 
   fetch(SCRIPT_URL, {
@@ -364,8 +345,18 @@ if (npsCorreo >= 1 && npsCorreo <= 10) {
   var btnNps = document.querySelector('#nps-scale .scale-btn[data-valor="' + npsCorreo + '"]');
   if (btnNps) {
     btnNps.click();
+    document.getElementById('nps-botones-wrapper').style.display = 'none';
+    document.getElementById('nps-valor-elegido').textContent = npsCorreo + '/10';
+    document.getElementById('nps-confirmacion').style.display = 'block';
+    document.getElementById('label-reason-nps').style.display = 'block';
   }
 }
+
+document.getElementById('btn-cambiar-nps').addEventListener('click', function(e) {
+  e.preventDefault();
+  document.getElementById('nps-confirmacion').style.display = 'none';
+  document.getElementById('nps-botones-wrapper').style.display = 'block';
+});
 </script>
 </body>
 </html>
