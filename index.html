@@ -91,15 +91,30 @@
     <p style="font-size: 14px; color: #64748b;">Tu feedback nos ayuda a construir una mejor experiencia.</p>
   </div>
 
-  <!-- PREGUNTA 1: NPS (siempre visible) -->
+<!-- PREGUNTA 1: NPS -->
   <div class="question-block q-dynamic" id="block-nps">
-    <span class="question-title">1. ¿Qué tan probable es que recomiendes nuestra solución a un colega o empresa similar?</span>
-    <div class="scale-container" id="nps-scale"></div>
-    <div class="scale-labels">
-      <span>Nada probable</span>
-      <span>Muy probable</span>
+    <div id="nps-confirmacion" style="display: none; text-align: center; background: #fff5f7; border: 1px solid var(--primary-color); border-radius: 6px; padding: 15px; margin-bottom: 15px;">
+      <p style="margin: 0; font-size: 15px; color: var(--text-dark);">
+        Registramos tu calificación de <strong style="background: var(--primary-color); color: white; padding: 3px 12px; border-radius: 20px; font-size: 16px;" id="nps-valor-elegido"></strong>
+      </p>
+      <small style="display: block; margin-top: 6px; color: #64748b; font-size: 12px;">
+        ¿Te equivocaste de número? <a href="#" id="btn-cambiar-nps" style="color: var(--primary-color); font-weight: 600;">Cambiar puntaje</a>
+      </small>
     </div>
+
+    <div id="nps-botones-wrapper">
+      <span class="question-title">1. ¿Qué tan probable es que recomiendes nuestra solución a un colega o empresa similar?</span>
+      <div class="scale-container" id="nps-scale"></div>
+      <div class="scale-labels">
+        <span>Nada probable</span>
+        <span>Muy probable</span>
+      </div>
+    </div>
+
     <div class="error-message">⚠️ Por favor, completa la pregunta.</div>
+    <label id="label-reason-nps" style="display: none; font-weight: 600; font-size: 14px; margin-top: 15px; color: var(--text-dark);">
+      ¿Cuál es la razón principal de tu puntaje?
+    </label>
     <textarea id="reason-nps" rows="3" placeholder="Indica la razón de tu puntaje..."></textarea>
   </div>
 
@@ -113,7 +128,24 @@
   <h2 style="color: var(--primary-color);">✅ ¡Muchas gracias!</h2>
   <p>Tus respuestas han sido recibidas y nos ayudan a mejorar.</p>
 </div>
+// ── Pre-seleccionar NPS si viene embebido desde el correo ──
+var npsCorreo = parseInt(urlParams.get('nps'), 10);
+if (npsCorreo >= 1 && npsCorreo <= 10) {
+  var btnNps = document.querySelector('#nps-scale .scale-btn[data-valor="' + npsCorreo + '"]');
+  if (btnNps) {
+    btnNps.click();
+    document.getElementById('nps-botones-wrapper').style.display = 'none';
+    document.getElementById('nps-valor-elegido').textContent = npsCorreo + '/10';
+    document.getElementById('nps-confirmacion').style.display = 'block';
+    document.getElementById('label-reason-nps').style.display = 'block';
+  }
+}
 
+document.getElementById('btn-cambiar-nps').addEventListener('click', function(e) {
+  e.preventDefault();
+  document.getElementById('nps-confirmacion').style.display = 'none';
+  document.getElementById('nps-botones-wrapper').style.display = 'block';
+});
 <script>
 // ============================================================
 // CONFIGURACIÓN DE LOGOS POR PAÍS
